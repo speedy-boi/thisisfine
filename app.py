@@ -11,13 +11,21 @@ from system.eventbus import eventbus
 from system.patterndisplay.events import PatternDisable, PatternEnable
 
 if sys.implementation.name == "micropython":
-    ASSET_PATH = "/apps/thisisfine/assets/"
+    # Derived from our own import path (e.g. "apps.thisisfine.app") rather
+    # than hardcoded, since the app store installs published apps under a
+    # folder named after the GitHub owner/repo, not "thisisfine".
+    ASSET_PATH = "/" + __name__.rsplit(".", 1)[0].replace(".", "/") + "/assets/"
 else:
     # local simulator / desktop dev
-    ASSET_PATH = "apps/thisisfine/assets/"
+    ASSET_PATH = "assets/"
 
-FRAME_COUNT = 72
-FRAME_DURATION_MS = 70  # ~14fps, matches the source gif's timing
+FRAME_COUNT = 24
+# Downsampled from the source gif's 72 frames (every 3rd frame, evenly
+# spaced) so the whole loop fits inside the display library's 32-slot
+# texture cache (CTX_MAX_TEXTURES). Above that cap, frames get evicted and
+# re-decoded from flash every single loop, which is what was making both
+# the animation and the LED flicker run persistently slow.
+FRAME_DURATION_MS = 70  # unchanged per-frame timing; fewer frames = faster loop
 
 LED_COUNT = 12
 LED_HZ = 60
@@ -62,13 +70,27 @@ class ThisIsFineApp(app.App):
     def update(self, delta):
         if self.button_states.get(BUTTON_TYPES["CANCEL"]):
             self.button_states.clear()
-            self.minimise()
-            return
+            # minimise() only backgrounds the app - our led_task would keep
+            # flickering forever since it's a separate asyncio task that
+            # doesn't get cancelled until run() actually exits. terminate()
+            # stops the app outright, which unwinds run()'s finally block
+            # below and turns the LEDs off.
+            self.terminate()
+            return False
 
         self.elapsed += delta
+        advanced = False
         while self.elapsed >= FRAME_DURATION_MS:
             self.elapsed -= FRAME_DURATION_MS
             self.frame = (self.frame + 1) % FRAME_COUNT
+            advanced = True
+        # Only ask for a redraw when the visible frame actually changed,
+        # instead of every scheduler tick - decoding a 240x240 JPEG on every
+        # tick starves the LED flicker task of CPU time on the same
+        # cooperative event loop, which is why the fire effect visibly slows
+        # down while the gif plays and speeds back up once the app stops
+        # drawing.
+        return advanced
 
     def _flicker_leds(self):
         for i in range(1, LED_COUNT + 1):

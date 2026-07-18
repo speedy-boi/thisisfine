@@ -1,0 +1,30 @@
+[app]
+# The name of your app as displayed in the menu
+name = "This Is Fine"
+
+# The submenu where your app should appear.
+# One of: "Badge", "Music", "Media", "Apps", "Games", "Background"
+category = "Badge"
+
+[entry]
+# The name of your entry point `Application` class
+# class = "ThisIsFineApp"
+
+[metadata]
+# Your nickname.  Must be at most 32 characters!
+author = "speedy-boi"
+
+# License of your app as an SPDX identifier: <https://spdx.org/licenses/>
+license = "MIT"
+
+# URL to the repository of your app.
+url = "https://github.com/speedy-boi/thisisfine"
+
+# Description of your app.  Maximum 140 characters!
+description = "A looping This Is Fine dog gif with a flickering fire LED effect."
+
+# Version number of your app.  If you push a commit where this number is
+# increased, we interpret this as a new version being released.
+#
+# Version number must be an string!
+version = "0.0.1"
