@@ -25,7 +25,10 @@ FRAME_COUNT = 24
 # texture cache (CTX_MAX_TEXTURES). Above that cap, frames get evicted and
 # re-decoded from flash every single loop, which is what was making both
 # the animation and the LED flicker run persistently slow.
-FRAME_DURATION_MS = 70  # unchanged per-frame timing; fewer frames = faster loop
+# Held 3x longer than the original per-frame timing (3 source frames were
+# collapsed into each kept frame), so the loop plays back at the same
+# overall speed as the original 72-frame gif.
+FRAME_DURATION_MS = 210
 
 LED_COUNT = 12
 LED_HZ = 60
@@ -68,8 +71,11 @@ class ThisIsFineApp(app.App):
             await asyncio.sleep(1 / LED_HZ)
 
     def update(self, delta):
-        if self.button_states.get(BUTTON_TYPES["CANCEL"]):
-            self.button_states.clear()
+        # pressed() is a latched, one-shot read (only fires once per
+        # press-release cycle). The previous get()+clear() combo did a raw
+        # level read and then wiped the *entire* button dict as a way to
+        # debounce it, which is both non-idiomatic and a bit fragile.
+        if self.button_states.pressed(BUTTON_TYPES["CANCEL"]):
             # minimise() only backgrounds the app - our led_task would keep
             # flickering forever since it's a separate asyncio task that
             # doesn't get cancelled until run() actually exits. terminate()

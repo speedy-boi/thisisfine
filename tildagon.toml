@@ -27,4 +27,4 @@ description = "A looping This Is Fine dog gif with a flickering fire LED effect.
 # increased, we interpret this as a new version being released.
 #
 # Version number must be an string!
-version = "0.0.1"
+version = "0.0.2"
